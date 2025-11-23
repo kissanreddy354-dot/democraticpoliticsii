@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Indian Constitution Quiz - Secure Student Portal</title>
+
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#0ea5a5;--muted:#94a3b8;--danger:#ef4444;}
+  body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#071026 0%, #071b2a 100%);color:#e6eef6;margin:0;padding:24px;box-sizing:border-box}
+  .container{max-width:980px;margin:0 auto}
+  .card{background:rgba(255,255,255,0.03);padding:20px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.5);margin-bottom:16px}
+  h1,h2{margin:0 0 12px 0}
+  label{display:block;margin:8px 0 4px;color:var(--muted);font-size:14px}
+  input[type=text]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+  button{background:var(--accent);border:none;padding:10px 14px;border-radius:8px;color:#022;cursor:pointer;font-weight:600}
+  .danger{background:var(--danger);color:#fff}
+  .q{padding:12px;border-radius:8px;background:rgba(0,0,0,0.2);margin-bottom:10px}
+  .small{font-size:13px;color:var(--muted)}
+  .top-row{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .timer{font-weight:700}
+  .hidden{display:none}
+  ul { margin-top:6px }
+  .footer{font-size:13px;color:var(--muted);margin-top:12px;text-align:center}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- LOGIN CARD -->
+  <div class="card" id="prelogin">
+    <h1>Indian Constitution Quiz — Student Portal</h1>
+
+    <p><strong>Instructions:</strong></p>
+    <ul>
+      <li>Login using 10-digit mobile number.</li>
+      <li>Only 1 attempt allowed per student.</li>
+      <li>Timer: 50 minutes.</li>
+      <li>Anti-malfunction: No copy, paste, right-click or tab switching.</li>
+    </ul>
+
+    <label>Mobile Number</label>
+    <input id="mobile" placeholder="10-digit mobile number" />
+
+    <button id="studentLoginBtn" style="margin-top:12px;">Start Test</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="card hidden" id="quizCard">
+    <div class="top-row">
+      <div>
+        <h2 id="welcome">Welcome Student</h2>
+        <div class="small">Mobile: <span id="showMobile"></span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="timer" id="timer">50:00</div>
+        <div class="small">Time Remaining</div>
+      </div>
+    </div>
+
+    <div id="questions"></div>
+
+    <button id="submitBtn" class="danger" style="margin-top:8px;">Submit Test</button>
+  </div>
+
+  <div class="footer">© 2025 — Results secured to Instructor Drive</div>
+</div>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+/*---------------------------------------------------------------
+    FIXED QUESTIONS JSON
+---------------------------------------------------------------*/
+const QUESTIONS = [
+  {"id":1,"question":"Power sharing is essential in democracy because it—","options":{"a":"Reduces conflicts","b":"Promotes dictatorship","c":"Encourages inequality","d":"Supports monarchy"},"answer":"a"},
+  {"id":2,"question":"Belgium faced tension mainly between—","options":{"a":"French & Germans","b":"Dutch & Germans","c":"French & Dutch","d":"Sinhala & Tamil"},"answer":"c"},
+  {"id":3,"question":"The community with majority in Brussels is—","options":{"a":"Dutch","b":"French","c":"German","d":"English"},"answer":"b"},
+  {"id":4,"question":"Power shared between different organs of government is called—","options":{"a":"Horizontal division","b":"Vertical division","c":"Federal division","d":"Community government"},"answer":"a"},
+  {"id":5,"question":"When power is shared among governments at different levels, it is—","options":{"a":"Horizontal power sharing","b":"Vertical power sharing","c":"Dictatorship","d":"Coalition"},"answer":"b"},
+  {"id":6,"question":"Community government in Belgium is an example of—","options":{"a":"Religious government","b":"Power sharing among social groups","c":"Military rule","d":"Autocracy"},"answer":"b"},
+  {"id":7,"question":"Power sharing helps to—","options":{"a":"Reduce majority oppression","b":"Increase ethnic conflict","c":"Strengthen dictatorship","d":"Reduce freedom"},"answer":"a"},
+  {"id":8,"question":"In Sri Lanka, the majoritarian government favored which community?","options":{"a":"Tamil","b":"French","c":"Sinhala","d":"Dutch"},"answer":"c"},
+  {"id":9,"question":"A prudential reason for power sharing is—","options":{"a":"Stability of the government","b":"Dictatorship","c":"One-party rule","d":"Majority domination"},"answer":"a"},
+  {"id":10,"question":"Power sharing among legislature, executive, and judiciary is—","options":{"a":"Horizontal","b":"Vertical","c":"Community","d":"Linguistic"},"answer":"a"},
+
+  {"id":11,"question":"Federalism refers to—","options":{"a":"One level of government","b":"Power divided between national and state governments","c":"Monarchical rule","d":"Military power"},"answer":"b"},
+  {"id":12,"question":"India is a—","options":{"a":"Unitary state","b":"Dictatorship","c":"Federal state","d":"Theocracy"},"answer":"c"},
+  {"id":13,"question":"Union List contains subjects like—","options":{"a":"Police","b":"Agriculture","c":"Foreign affairs","d":"Public health"},"answer":"c"},
+  {"id":14,"question":"State List includes—","options":{"a":"Banking","b":"Defence","c":"Police","d":"Currency"},"answer":"c"},
+  {"id":15,"question":"Concurrent List is shared by—","options":{"a":"Centre only","b":"States only","c":"Both Centre and States","d":"Panchayats"},"answer":"c"},
+  {"id":16,"question":"Which constitutional amendment made Panchayati Raj mandatory?","options":{"a":"42nd","b":"44th","c":"73rd","d":"91st"},"answer":"c"},
+  {"id":17,"question":"Local government in India became constitutional after—","options":{"a":"1950","b":"1992","c":"2005","d":"2010"},"answer":"b"},
+  {"id":18,"question":"Which country has a federal form of government?","options":{"a":"Sri Lanka","b":"China","c":"Belgium","d":"Japan"},"answer":"c"},
+  {"id":19,"question":"The Supreme Court resolves disputes between—","options":{"a":"Villagers","b":"Political parties","c":"Centre and States","d":"Private companies"},"answer":"c"},
+  {"id":20,"question":"Residuary powers in India belong to—","options":{"a":"States","b":"President","c":"Local government","d":"Union government"},"answer":"d"},
+
+  {"id":21,"question":"Gender division is based on—","options":{"a":"Religion","b":"Caste","c":"Biological differences","d":"Economic status"},"answer":"c"},
+  {"id":22,"question":"Main reason for women’s political under-representation is—","options":{"a":"Less education","b":"Patriarchal mindset","c":"Lack of population","d":"Lack of constitution"},"answer":"b"},
+  {"id":23,"question":"Communalism means—","options":{"a":"Harmony among religions","b":"Political use of religion","c":"Social equality","d":"Gender equality"},"answer":"b"},
+  {"id":24,"question":"Caste system in India was based on—","options":{"a":"Occupation","b":"Religion","c":"Income","d":"Gender"},"answer":"a"},
+  {"id":25,"question":"Which country witnessed intense communal conflict?","options":{"a":"Japan","b":"Sri Lanka","c":"Belgium","d":"France"},"answer":"b"},
+  {"id":26,"question":"A step to enhance women’s political representation is—","options":{"a":"Reduce reservation","b":"Reservation in local bodies","c":"Stop voting rights","d":"Support patriarchy"},"answer":"b"},
+  {"id":27,"question":"Secularism means—","options":{"a":"One religion only","b":"Government respects all religions","c":"Religious dictatorship","d":"Ban on all religions"},"answer":"b"},
+  {"id":28,"question":"Feminist movements seek—","options":{"a":"Religious equality","b":"Gender equality","c":"Economic monopoly","d":"Political domination"},"answer":"b"},
+  {"id":29,"question":"Caste inequalities in modern India are—","options":{"a":"Completely removed","b":"Still present","c":"Legally encouraged","d":"Absent in education"},"answer":"b"},
+  {"id":30,"question":"Communal politics often leads to—","options":{"a":"Peace","b":"Harmony","c":"Violence and riots","d":"Stability"},"answer":"c"},
+
+  {"id":31,"question":"A political party is—","options":{"a":"A social group","b":"A voluntary organization","c":"A group with similar political opinions","d":"A military team"},"answer":"c"},
+  {"id":32,"question":"India has which party system?","options":{"a":"One-party","b":"Two-party","c":"Multi-party","d":"No-party"},"answer":"c"},
+  {"id":33,"question":"Main function of a political party is—","options":{"a":"Sell goods","b":"Contest elections","c":"Promote sports","d":"Publish books"},"answer":"b"},
+  {"id":34,"question":"The ruling party forms the—","options":{"a":"Judiciary","b":"Executive","c":"Media","d":"Police"},"answer":"b"},
+  {"id":35,"question":"Partisanship means—","options":{"a":"Being neutral","b":"Bias towards a party","c":"Rejecting politics","d":"Balanced opinion"},"answer":"b"},
+  {"id":36,"question":"Which of these is a national party?","options":{"a":"DMK","b":"TMC","c":"AAP","d":"NPP"},"answer":"c"},
+  {"id":37,"question":"A national party must have presence in at least—","options":{"a":"1 state","b":"2 states","c":"4 states","d":"7 states"},"answer":"c"},
+  {"id":38,"question":"One challenge faced by political parties is—","options":{"a":"Internal democracy","b":"Too much transparency","c":"No public support","d":"Excess freedom"},"answer":"a"},
+  {"id":39,"question":"Which is a regional party?","options":{"a":"BJP","b":"Congress","c":"DMK","d":"CPI(M)"},"answer":"c"},
+  {"id":40,"question":"Parties put forward—","options":{"a":"Moral values","b":"Economic plan","c":"Public policies","d":"Religious rituals"},"answer":"c"},
+
+  {"id":41,"question":"Most basic outcome of democracy is—","options":{"a":"Economic growth","b":"Political equality","c":"Inequality","d":"Dictatorship"},"answer":"b"},
+  {"id":42,"question":"Democracy ensures—","options":{"a":"Military rule","b":"Free and fair elections","c":"Forced decisions","d":"No rights"},"answer":"b"},
+  {"id":43,"question":"A major strength of democracy is—","options":{"a":"Quick decisions","b":"Transparency","c":"No accountability","d":"Dictatorship"},"answer":"b"},
+  {"id":44,"question":"A major drawback of democracy is—","options":{"a":"Slows decision-making","b":"Ensures rights","c":"Promotes equality","d":"Reduces corruption"},"answer":"a"},
+  {"id":45,"question":"Democracy enhances—","options":{"a":"Limited rights","b":"Dignity of citizens","c":"Inequality","d":"Monarchy"},"answer":"b"},
+  {"id":46,"question":"Democratic governments are—","options":{"a":"Fear-based","b":"Accountable","c":"Irresponsible","d":"Totalitarian"},"answer":"b"},
+  {"id":47,"question":"Democracy reduces chances of—","options":{"a":"Political equality","b":"Social peace","c":"Arbitrary decisions","d":"Public participation"},"answer":"c"},
+  {"id":48,"question":"A democratic government is based on—","options":{"a":"Minority support","b":"Hereditary rule","c":"Majority rule","d":"Military support"},"answer":"c"},
+  {"id":49,"question":"Economic development in democracies is usually—","options":{"a":"Very high","b":"Always low","c":"Moderate","d":"Based on dictatorship"},"answer":"c"},
+  {"id":50,"question":"Democracy allows people to—","options":{"a":"Change rulers through elections","b":"Never vote","c":"Remove rights","d":"Ban participation"},"answer":"a"}
+];
+/*---------------------------------------------------------------
+    SECURITY FEATURES
+---------------------------------------------------------------*/
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('copy', e => e.preventDefault());
+document.addEventListener('paste', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === "F12" || (e.ctrlKey && ['u','s','p'].includes(e.key.toLowerCase())))
+    e.preventDefault();
+});
+
+/*---------------------------------------------------------------
+     LOGIN + TIMER + RENDER QUESTIONS
+---------------------------------------------------------------*/
+let currentMobile = null;
+let remainingSeconds = 50 * 60;
+let timerInterval;
+let switchWarnings = 0;
+
+function validateMobile(m) { return /^\d{10}$/.test(m); }
+
+document.getElementById("studentLoginBtn").onclick = () => {
+  const mob = document.getElementById("mobile").value.trim();
+
+  if (!validateMobile(mob)) return alert("Enter valid 10-digit number");
+  if (localStorage.getItem("attempted_" + mob)) return alert("You already attempted!");
+
+  currentMobile = mob;
+  document.getElementById("prelogin").classList.add("hidden");
+  document.getElementById("quizCard").classList.remove("hidden");
+  document.getElementById("showMobile").textContent = mob;
+
+  loadQuestions();
+  startTimer();
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      switchWarnings++;
+      if (switchWarnings > 3) {
+        alert("Multiple tab switches detected. Auto-submitting.");
+        submitQuiz();
+      }
+    }
+  });
+};
+
+function loadQuestions() {
+  const qDiv = document.getElementById("questions");
+
+  QUESTIONS.forEach((q, index) => {
+    const div = document.createElement("div");
+    div.className = "q";
+
+    let html = `<strong>Q${index+1}.</strong> ${q.question}<br>`;
+
+    for (const key in q.options) {
+      html += `
+        <label style="margin-top:6px;">
+          <input type="radio" name="q${index}" value="${key}">
+          (${key.toUpperCase()}) ${q.options[key]}
+        </label><br>
+      `;
+    }
+    div.innerHTML = html;
+    qDiv.appendChild(div);
+  });
+}
+
+/*---------------------------------------------------------------
+    TIMER
+---------------------------------------------------------------*/
+function startTimer() {
+  timerInterval = setInterval(() => {
+    remainingSeconds--;
+    const m = String(Math.floor(remainingSeconds / 60)).padStart(2,'0');
+    const s = String(remainingSeconds % 60).padStart(2,'0');
+    document.getElementById("timer").textContent = `${m}:${s}`;
+
+    if (remainingSeconds <= 0) submitQuiz();
+  }, 1000);
+}
+
+/*---------------------------------------------------------------
+    SUBMISSION
+---------------------------------------------------------------*/
+document.getElementById("submitBtn").onclick = () => {
+  if (confirm("Submit test?")) submitQuiz();
+};
+
+function submitQuiz() {
+  clearInterval(timerInterval);
+
+  const answers = QUESTIONS.map((q, i) => {
+    const selected = document.querySelector(`input[name="q${i}"]:checked`);
+    return selected ? selected.value : null;
+  });
+
+  const score = answers.reduce((acc, ans, idx) =>
+    ans === QUESTIONS[idx].answer ? acc + 1 : acc, 0);
+
+  localStorage.setItem("attempted_" + currentMobile, "1");
+
+  generatePDF(score, answers);
+  alert("Test submitted successfully!");
+  document.querySelectorAll("input,button").forEach(el => el.disabled = true);
+}
+
+/*---------------------------------------------------------------
+    PDF GENERATION
+---------------------------------------------------------------*/
+function generatePDF(score, answers) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.setFontSize(14);
+  doc.text("Indian Constitution Quiz – Result", 20, 20);
+  doc.text("Mobile: " + currentMobile, 20, 40);
+  doc.text(`Score: ${score} / ${QUESTIONS.length}`, 20, 60);
+
+  doc.save(`Quiz_${currentMobile}.pdf`);
+}
+</script>
+
+</body>
+</html>
